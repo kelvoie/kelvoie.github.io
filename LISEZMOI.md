@@ -95,7 +95,7 @@ Pour voir les comptes créés ou en supprimer un : Authentication > Utilisateurs
 
 Le script tourne dans ton compte Google, pas sur le site : aucun visiteur ne peut y accéder.
 
-1. Va sur script.google.com avec **le même compte Google que Firebase** > Nouveau projet > nom : Alertes Boussole.
+1. Va sur script.google.com avec **le même compte Google que Firebase** > Nouveau projet > nom : Alerte inscriptions Kelvoie.
 2. Roue crantée > coche « Afficher le fichier manifeste appsscript.json ». Remplace son contenu par `outils/appsscript.json`.
 3. Dans `Code.gs`, colle `outils/alerte_inscriptions.gs`, puis écris l'ID de ton projet Firebase et ton adresse e-mail
    en haut. **Fais-le seulement là-bas, jamais dans les fichiers du site** (ils sont publics).
