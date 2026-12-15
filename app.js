@@ -1,8 +1,8 @@
 // Kelvoie : code de la page (accueil, questionnaire, résultats, Erasmus, comptes).
 {
 /* © Antopimento, tous droits réservés (voir LICENSE). Le site ne fonctionne que sur son adresse officielle. */
-const CHEZMOI='https://antopimento.github.io/boussole-metiers/';
-if(!['antopimento.github.io','antopimento-github-io.translate.goog','localhost','127.0.0.1'].includes(location.hostname)||self!==top){
+const CHEZMOI='https://kelvoie.github.io/';
+if(!['kelvoie.github.io','kelvoie-github-io.translate.goog','localhost','127.0.0.1'].includes(location.hostname)||self!==top){
   document.body.innerHTML=`<main class="wrap"><section class="maint"><div class="card"><h1>Ceci est une copie</h1><p class="lead">Le vrai Kelvoie est gratuit et se trouve ici :</p><p><a class="cta" style="text-decoration:none" href="${CHEZMOI}" target="_top">Ouvrir le site officiel</a></p></div></section></main>`;
   throw new Error('copie non autorisée');
 }
@@ -735,7 +735,7 @@ fetch('config.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).catch(()
   if(c.maintenance&&!preview)return maintenance(c.message);
   if(c.maintenance){const d=document.createElement('div');d.className='banner';d.textContent='Mode maintenance actif : seul cet aperçu voit le site.';document.body.append(d)}
   load();intro();
-  // lien direct vers l'inscription : …/boussole-metiers/#inscription
+  // lien direct vers l'inscription : https://kelvoie.github.io/#inscription
   const signup=()=>{if(location.hash==='#inscription'&&BMAuth.enabled()){BMAuth.warm();acctMode='up';acctOpen()}};
   signup();addEventListener('hashchange',signup);
 });

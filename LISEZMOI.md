@@ -11,7 +11,7 @@ Hébergé gratuitement sur GitHub Pages : toi seul peux modifier le site (il fau
 4. Clique sur **Commit changes**. En une à deux minutes, tous les visiteurs voient
    « Site en cours de modification ».
 5. Toi, tu continues à voir le vrai site en ajoutant `?apercu` à la fin de l'adresse,
-   par exemple `https://antopimento.github.io/boussole-metiers/?apercu`.
+   par exemple `https://kelvoie.github.io/?apercu`.
 6. Quand tu as fini tes modifications, remets `"maintenance": false` et valide.
    Le site redevient accessible à tout le monde.
 
@@ -80,7 +80,7 @@ Une fois les comptes activés, il faut un compte pour mettre une école en favor
 2. « Créer un projet », nom : boussole-metiers. Tu peux refuser Google Analytics. Reste sur l'offre **Spark (gratuite)** :
    ne clique jamais sur « Passer à Blaze » (offre payante).
 3. Menu **Authentication** > Commencer > onglet « Mode de connexion » > active **Adresse e-mail/Mot de passe**.
-   Puis onglet « Paramètres » > « Domaines autorisés » > ajoute `antopimento.github.io`.
+   Puis onglet « Paramètres » > « Domaines autorisés » > ajoute `kelvoie.github.io`.
 4. Menu **Firestore Database** > Créer une base de données > emplacement `eur3 (europe-west)` > « Démarrer en mode production ».
    Onglet « Règles » : remplace tout par le contenu de `outils/firestore.rules`, puis « Publier ».
 5. Roue crantée > Paramètres du projet > « Vos applications » > icône `</>` (Web) > nom : site > Enregistrer.
@@ -134,11 +134,11 @@ Ce que toi seul peux faire (le plus important en premier) :
 2. **Protection contre l'énumération des e-mails** : Authentication > Paramètres > « Protection contre l'énumération
    des adresses e-mail » : vérifie qu'elle est activée.
 3. **App Check (anti-robots, gratuit)** : sur google.com/recaptcha/admin, crée une clé **reCAPTCHA v3** pour le domaine
-   `antopimento.github.io`. Dans Firebase : App Check > Applications > ton app Web > reCAPTCHA v3 > colle la clé **secrète**
+   `kelvoie.github.io`. Dans Firebase : App Check > Applications > ton app Web > reCAPTCHA v3 > colle la clé **secrète**
    (elle reste chez Google, ne la mets jamais dans le site). Puis ajoute la clé **de site** dans `firebase-config.js` :
    `appCheckSiteKey:"…"` dans l'objet. Après une journée sans erreur, clique « Appliquer » pour Firestore et Authentication.
 4. **Restreindre la clé API** : console.cloud.google.com > ton projet > API et services > Identifiants > « Browser key » >
-   Restrictions relatives aux applications : Sites web > ajoute `https://antopimento.github.io/*`
+   Restrictions relatives aux applications : Sites web > ajoute `https://kelvoie.github.io/*`
    (et `http://localhost:8765/*` si tu testes sur ton ordinateur).
 5. **Rester sur l'offre Spark** : sans carte bancaire, aucune facture possible, même en cas d'attaque (Firebase coupe juste
    le service jusqu'au lendemain si les quotas gratuits sont dépassés).
