@@ -3,7 +3,7 @@
 //  - les mots de passe ne passent jamais par ce site : Firebase Authentication les stocke chiffrés (hachage scrypt) ;
 //  - seuls l'e-mail, les écoles favorites et les résultats de test sont enregistrés (document users/<id>) ;
 //  - la base n'accepte d'écritures que d'un compte à l'e-mail vérifié, sur son propre document (outils/firestore.rules) ;
-//  - App Check (reCAPTCHA v3, invisible) bloque les robots si une clé est fournie dans firebase-config.js ;
+//  - App Check (reCAPTCHA v3) est possible mais volontairement désactivé : la CNIL demande le consentement pour reCAPTCHA ;
 //  - les messages d'erreur ne révèlent jamais si une adresse a un compte.
 // Tant que firebase-config.js contient « null », les comptes sont désactivés et les favoris restent sur l'appareil.
 (function(){

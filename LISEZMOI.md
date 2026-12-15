@@ -133,10 +133,9 @@ Ce que toi seul peux faire (le plus important en premier) :
    GitHub : Settings > Password and authentication > Two-factor authentication.
 2. **Protection contre l'énumération des e-mails** : Authentication > Paramètres > « Protection contre l'énumération
    des adresses e-mail » : vérifie qu'elle est activée.
-3. **App Check (anti-robots, gratuit)** : sur google.com/recaptcha/admin, crée une clé **reCAPTCHA v3** pour le domaine
-   `kelvoie.github.io`. Dans Firebase : App Check > Applications > ton app Web > reCAPTCHA v3 > colle la clé **secrète**
-   (elle reste chez Google, ne la mets jamais dans le site). Puis ajoute la clé **de site** dans `firebase-config.js` :
-   `appCheckSiteKey:"…"` dans l'objet. Après une journée sans erreur, clique « Appliquer » pour Firestore et Authentication.
+3. **App Check : volontairement non activé.** Sur un site web, il utilise reCAPTCHA (Google). La CNIL demande le consentement
+   pour reCAPTCHA et conseille une autre solution. Protections en place : limites de Firebase, e-mail vérifié obligatoire, règles Firestore.
+   **Une fois par an** : supprimer les comptes sans connexion depuis 2 ans (promis dans la page Confidentialité), dans Authentication ET dans Firestore.
 4. **Restreindre la clé API** : console.cloud.google.com > ton projet > API et services > Identifiants > « Browser key » >
    Restrictions relatives aux applications : Sites web > ajoute `https://kelvoie.github.io/*`
    (et `http://localhost:8765/*` si tu testes sur ton ordinateur).
