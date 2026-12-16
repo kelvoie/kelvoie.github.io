@@ -32,7 +32,9 @@ const I={
 /* formations.json : CAP, bac pro, masters (Onisep, InserJeunes) — parcoursup.json : toute l'offre Parcoursup 2026 */
 let F=null,PS=null,CM=null,LR=null,PR=null,ready=null,fReady=null,pReady=null;
 const nrm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-function load(){ready=fetch('communes.txt').then(r=>r.text()).then(c=>{CM=c.split('\n').filter(Boolean).map(x=>{const p=x.split('|');return{n:p[0],d:p[1],k:nrm(p[0]),cps:p[2].split(' '),la:+p[3],lo:+p[4],pop:+p[5]||0}}).sort((a,b)=>b.pop-a.pop)}).catch(()=>{})}
+const souffle=()=>new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=()=>r();c.port2.postMessage(0)});
+/* communes.txt est déjà trié par population ; on le lit par petits morceaux pour ne jamais bloquer les appuis */
+function load(){ready=fetch('communes.txt').then(r=>r.text()).then(async c=>{const L=c.split('\n'),out=[];let t=performance.now();for(const x of L){if(!x)continue;const p=x.split('|');out.push({n:p[0],d:p[1],k:nrm(p[0]),cps:p[2].split(' '),la:+p[3],lo:+p[4],pop:+p[5]||0});if(performance.now()-t>8){await souffle();t=performance.now()}}CM=out.sort((a,b)=>b.pop-a.pop)}).catch(()=>{})}
 function loadF(){return fReady||(fReady=fetch('formations.json').then(r=>r.json()).then(f=>{F=f;LR=f.L.map(()=>[]);for(const t of f.R.split(' ')){const p=t.split('.');LR[+p[0]].push([+p[1],+p[2]])}}).catch(()=>{fReady=null}))}
 function loadPS(){return pReady||(pReady=fetch('parcoursup.json').then(r=>r.json()).then(p=>{PR=p.R.split(' ').map(t=>t.split('.').map(Number));for(const k in p.P){let s=0;p.P[k]=p.P[k].map(d=>s+=d)}PS=p}).catch(()=>{pReady=null}))}
 const dataFor=m=>m==='pb'||m==='ge'?loadPS():loadF();
@@ -73,9 +75,9 @@ try{const s=JSON.parse(localStorage.getItem('bm-state3')||'null');if(s&&MODES[s.
 
 const app=document.getElementById('app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const calm=matchMedia('(prefers-reduced-motion: reduce)');
+const calm=matchMedia('(prefers-reduced-motion: reduce)'),tactile=matchMedia('(hover:none),(max-width:760px)');
 let first=true;
-function render(html,after){const instant=first;first=false;const run=()=>{app.innerHTML=html;after&&after();scrollTo({top:0,behavior:'instant'})};if(!instant&&document.startViewTransition&&!calm.matches){const t=document.startViewTransition(run);for(const p of [t.ready,t.finished,t.updateCallbackDone])p.catch(()=>{})}else run()}
+function render(html,after){const instant=first;first=false;const run=()=>{app.innerHTML=html;after&&after();if(scrollY)scrollTo({top:0,behavior:'instant'})};if(!instant&&screen!=='ask'&&document.startViewTransition&&!calm.matches&&!tactile.matches){const t=document.startViewTransition(run);for(const p of [t.ready,t.finished,t.updateCallbackDone])p.catch(()=>{})}else run()}
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),2400)}
 
 /* ---------- thème ---------- */
@@ -343,7 +345,7 @@ document.addEventListener('click',e=>{
 /* fenêtre (feuille sur mobile) */
 const dlg=document.createElement('dialog');dlg.className='sheet';document.body.append(dlg);
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});dlg.addEventListener('close',()=>{if(!dlg.open)PEND=null});
-function sheet(v,html,bind){dlg.dataset.v=v;dlg.innerHTML=`<button class="sheet-x" aria-label="Fermer">×</button>${html}`;dlg.querySelector('.sheet-x').onclick=()=>dlg.close();if(!dlg.open)dlg.showModal();dlg.scrollTop=0;bind&&bind(dlg)}
+function sheet(v,html,bind){dlg.dataset.v=v;dlg.innerHTML=`<div class="sheet-h"><button class="sheet-x" aria-label="Fermer">×</button></div>${html}`;dlg.querySelector('.sheet-x').onclick=()=>dlg.close();if(!dlg.open)dlg.showModal();dlg.scrollTop=0;bind&&bind(dlg)}
 
 /* fiches écoles */
 function geRow(nm){return ECO.find(e=>e[0]===nm)}
@@ -461,9 +463,9 @@ function ask(){
 }
 /* réponses « aucune » : elles décochent les autres */
 const NONE=/^(Aucun|Rien|Je ne |Je lis peu|Je suis au collège|Peu importe|Pas grand-chose|Je préfère laisser)/;
-let lock=false;
+let lock=false,vuA=0; /* vuA : moment où la question s'affiche, pour ignorer un double appui */
 function choose(k){
-  const q=Q[i];if(lock||k>=q.o.length)return;
+  const q=Q[i];if(lock||k>=q.o.length||performance.now()-vuA<150)return;
   if(q.multi){
     let s=[...(ans[i]||[])];const mx=q.max||(/trois maximum/.test(q.h||'')?3:0);
     const none=q.o[k][0].match(NONE);
@@ -472,8 +474,8 @@ function choose(k){
     app.querySelectorAll('.opt').forEach(b=>{const on=s.includes(+b.dataset.k);b.classList.toggle('sel',on);b.setAttribute('aria-checked',on)});
     document.getElementById('next').disabled=!s.length;const n=app.querySelector('.qn');if(n)n.textContent=nSel(s);return;
   }
-  lock=true;ans[i]=[k];save();app.querySelectorAll('.opt').forEach(b=>{const s=+b.dataset.k===k;b.classList.toggle('sel',s);b.setAttribute('aria-checked',s)});setTimeout(()=>{lock=false;fwd()},220)}
-function fwd(){if(i<Q.length-1){i++;save();ask()}else result()}
+  lock=true;ans[i]=[k];save();app.querySelectorAll('.opt').forEach(b=>{const s=+b.dataset.k===k;b.classList.toggle('sel',s);b.setAttribute('aria-checked',s)});setTimeout(()=>{lock=false;fwd()},90)}
+function fwd(){if(i<Q.length-1){i++;save();ask();vuA=performance.now()}else result()}
 function back(){if(i){i--;save();ask()}else intro()}
 addEventListener('keydown',e=>{if(screen!=='ask'||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='INPUT')return;const k='abcdefghijklmnopqrstu'.indexOf(e.key.toLowerCase());if(e.key.length===1&&k>=0&&k<Q[i].o.length){e.preventDefault();choose(k)}else if(e.key==='Backspace'||e.key==='ArrowLeft'){e.preventDefault();back()}else if((e.key==='Enter'||e.key==='ArrowRight')&&(ans[i]||[]).length){e.preventDefault();fwd()}});
 
