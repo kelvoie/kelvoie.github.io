@@ -174,8 +174,8 @@ function cityStep(m){
 }
 
 /* ---------- Erasmus : écoles à l'étranger où partent les élèves de ton établissement ---------- */
-let prevMode=MODE,ER=null,ERM=null,CARTE=null,erP=null;
-function loadER(){return erP||(erP=Promise.all([fetch('erasmus.json').then(r=>r.json()),fetch('carte.json').then(r=>r.json()).catch(()=>null)]).then(([d,c])=>{ER=d;CARTE=c;ERM=d.M.split(' ').map(t=>t.split('.').map(Number));ER.tot=new Map();for(const t of ERM)ER.tot.set(t[0],(ER.tot.get(t[0])||0)+t[4]);ER.key=new Map(d.R.map((x,k)=>[x[0]+'|'+x[2],k]))}).catch(()=>{erP=null}))}
+let prevMode=MODE,EE=[],ER=null,ERM=null,CARTE=null,erP=null;
+function loadER(){return erP||(erP=Promise.all([fetch('erasmus.json').then(r=>r.json()),fetch('carte.json').then(r=>r.json()).catch(()=>null),fetch('etablissements.json').then(r=>r.json()).catch(()=>null)]).then(([d,c,et])=>{ER=d;CARTE=c;ERM=d.M.split(' ').map(t=>t.split('.').map(Number));ER.tot=new Map();for(const t of ERM)ER.tot.set(t[0],(ER.tot.get(t[0])||0)+t[4]);ER.key=new Map(d.R.map((x,k)=>[x[0]+'|'+x[2],k]));EE=(et||d.S.map((x,k)=>[x[0],x[1],x[3],x[4],[k],0,'','']).filter(x=>x[0]&&x[2])).map(x=>({x,h:nz(x[0]+' '+x[1]),n:x[4].reduce((s,k)=>s+(ER.tot.get(k)||0),0)}))}).catch(()=>{erP=null}))}
 const ERLV=[[3,"Lycée pro ou CFA","CAP, bac pro, apprentissage","CAP"],[5,"BTS","Deux ans après le bac","Bac+2"],[6,"Licence, BUT, bachelor","Trois ans après le bac","Bac+3"],[7,"Master ou grande école","Écoles d'ingé, de commerce, masters","Bac+5"],[8,"Doctorat","Thèse et recherche","Bac+8"]];
 const ERDI=['💼','⚖️','📊','🎙️','🗣️','📚','🎨','✏️','🧬','🌿','⚗️','📐','💻','⚙️','🏭','🏗️','🌾','🩺','🤝','🏨'];
 let ERS={lv:0,dm:-1,sel:null,fav:[]},erC='',erN=12,erTab='a',erV='eu';
@@ -185,11 +185,17 @@ const nz=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().
 const RN=(()=>{try{return new Intl.DisplayNames(['fr'],{type:'region'})}catch(e){return null}})();
 const pays=cc=>{try{const r=RN&&RN.of({EL:'GR',UK:'GB'}[cc]||cc);if(r&&r!==cc)return r}catch(e){}return ER.P[cc]||cc};
 const hue=cc=>[...cc].reduce((a,c)=>a*31+c.charCodeAt(0),7)%360;
-const erIds=sel=>{const o=new Set();if(!sel)return o;if(sel.k==='s')o.add(sel.i);else ER.S.forEach((x,k)=>{if(nz(x[1])===sel.c)o.add(k)});return o};
-function erSugg(q){const t=nz(q).split(' ').filter(Boolean);if(!t.length)return [];const out=[],cities=new Map();
-  ER.S.forEach((x,k)=>{const n=ER.tot.get(k)||0;if(!n)return;const c=nz(x[1]);if(c&&c.startsWith(nz(q)))cities.set(c,[x[1],(cities.get(c)||[0,0])[1]+n]);if(!x[0])return;const h=nz(x[0]+' '+x[1]);if(t.every(w=>h.includes(w)))out.push({k:'s',i:k,n,l:x[0],d:x[1]})});
-  const cs=[...cities].map(([c,[l,n]])=>({k:'c',c,n,l:'Tous les établissements de '+l,d:'lycées, CFA, universités et écoles de la ville'})).sort((a,b)=>b.n-a.n).slice(0,2);
-  return [...cs,...out.sort((a,b)=>b.n-a.n).slice(0,8)]}
+/* ERS.sel : établissement {k:'e',s:[numéros dans ER.S],l,d,la,lo,ch,w,p} ou commune {k:'v',l,d,la,lo} ; 's' et 'c' = anciens choix enregistrés */
+const erCom=sel=>ER.S.reduce((o,x,k)=>{if(nz(x[1])===nz(sel.d)||(x.length>4&&km(sel.la,sel.lo,x[3],x[4])<6))o.push(k);return o},[]);
+const erIds=sel=>{if(!sel)return new Set();if(sel.k==='e')return new Set((sel.s||[]).filter(k=>ER.S[k]));if(sel.k==='v')return new Set(erCom(sel));if(sel.k==='s')return new Set([sel.i]);const o=new Set();ER.S.forEach((x,k)=>{if(nz(x[1])===sel.c)o.add(k)});return o};
+/* écoles où partent les élèves des établissements voisins : 60 km, puis plus loin s'il y a trop peu de départs */
+function erVoisins(sel,f){if(!sel||sel.la==null)return{L:[],r:0};let L=[],r=0;for(r of [60,100,150,250]){const ids=new Set();ER.S.forEach((x,k)=>{if(x.length>4&&km(sel.la,sel.lo,x[3],x[4])<=r)ids.add(k)});L=erAgg(t=>ids.has(t[0])&&f(t));if(L.length>=8)break}return{L,r}}
+const deV=v=>/^[aeiouyéèêîôœ]/i.test(v)?"d'"+v:'de '+v;
+function erSugg(q){const t=nz(q).split(' ').filter(Boolean);if(!t.length||nz(q).length<2)return [];const q1=nz(q);
+  const V=sugg(q.trim()).slice(0,q1.length>3?2:1).map(c=>({k:'v',l:'Autour '+deV(c.n),d:c.n,la:c.la,lo:c.lo,i:'toute la ville ('+c.d+')'}));
+  const E=EE.filter(e=>t.every(w=>e.h.includes(w))).map(e=>({e,s:(t.every(w=>(' '+e.h).includes(' '+w))?4:0)+(e.h.startsWith(q1)?2:0)+(nz(e.x[0])===q1?5:0)+(e.n?1.5:0)+(e.x[5]?1:0)})).sort((a,b)=>b.s-a.s||b.e.n-a.e.n).slice(0,9)
+    .map(({e:{x,n}})=>({k:'e',s:x[4],l:nice(x[0]),d:x[1],la:x[2],lo:x[3],ch:x[5],w:x[6],p:x[7],i:x[1]+(n?` · ${n} départ${n>1?'s':''}`:'')+(x[5]?' · charte Erasmus':'')}));
+  return [...V,...E]}
 function erasmus(){screen='er';if(!ER){render(`<div class="loading"><div class="spin"></div><p>Chargement des échanges Erasmus…</p></div>`);loadER().then(()=>ER?erStep(0):(toast('Chargement impossible, réessaie.'),intro()));return}erStep(0)}
 
 /* Parcours en 3 écrans : diplôme, domaine, établissement */
@@ -203,7 +209,7 @@ function erStep(n){
   if(n===1)body=`<div class="erdoms"><button class="erd all${ERS.dm<0?' sel':''}" data-v="-1"><span class="erd-e">🌍</span><b>Je ne sais pas encore, montre-moi tout</b></button>${ER.D.map((d,k)=>`<button class="erd${ERS.dm===k?' sel':''}" data-v="${k}"><span class="erd-e">${ERDI[k]}</span><b>${esc(d)}</b></button>`).join('')}</div>`;
   if(n===2){const p=ERS.sel;body=`<div class="ersearch">
     ${p?`<div class="erpick"><span class="erpick-i">${I.check}</span><div><b>${esc(p.l)}</b><small>${esc(p.d)}</small></div><button class="btn" id="erch">Changer</button></div>`:`<div class="city"><label class="field erfield">${I.search}<input id="erq" type="text" role="combobox" aria-expanded="false" aria-controls="ersug" aria-autocomplete="list" autocomplete="off" placeholder="Ex. Université de Lille, IUT de Lyon, lycée…"></label><ul class="sug" id="ersug" role="listbox"></ul></div>
-    <p class="hint">Tape le nom de ton lycée, CFA, IUT, université ou école, ou simplement ta ville.</p>`}
+    <p class="hint">Tape le nom de ton lycée, CFA, IUT, université ou école, ou simplement ta ville, même petite.</p><p class="note" id="erno" hidden>On ne trouve pas ce nom. Tape seulement ta ville : on cherchera autour.</p>`}
     <div class="ctarow"><button class="cta" id="ergo">${erFini()?'Voir mes destinations':p?'Continuer':'Continuer sans établissement'} ${I.right}</button></div></div>`}
   render(`<section class="erw">
     <div class="erw-top"><button class="iconbtn" id="erback" aria-label="Retour">${I.left}</button>${erBar(ERS.lv===3&&n===2?2:n+1)}</div>
@@ -216,9 +222,9 @@ function erStep(n){
     const go=document.getElementById('ergo');if(go)go.onclick=()=>{erC='';erN=12;erTab=ERS.sel?'a':'b';erV='eu';if(erFini())return erResult();if(!erQz())erTire();erAsk(erQz().a.findIndex(x=>!x))};
     const ch=document.getElementById('erch');if(ch)ch.onclick=()=>{ERS.sel=null;erSave();erStep(2);setTimeout(()=>{const q=document.getElementById('erq');q&&q.focus()},60)};
     const z=document.getElementById('erq');if(!z)return;const sg=document.getElementById('ersug');let list=[],act=-1;
-    const draw=()=>{sg.innerHTML=list.map((c,k)=>`<li role="option" id="e${k}" aria-selected="${k===act}" data-k="${k}"><span>${esc(c.l)}</span><small>${esc(c.d)} · ${c.n} départ${c.n>1?'s':''}</small></li>`).join('');z.setAttribute('aria-expanded',list.length>0);z.setAttribute('aria-activedescendant',act>=0?'e'+act:'')};
-    const choose=c=>{ERS.sel=c.k==='s'?{k:'s',i:c.i,l:c.l,d:c.d}:{k:'c',c:c.c,l:c.l,d:c.d};erSave();erStep(2)};
-    z.oninput=()=>{list=erSugg(z.value);act=-1;draw()};
+    const draw=()=>{sg.innerHTML=list.map((c,k)=>`<li role="option" id="e${k}" aria-selected="${k===act}" data-k="${k}"><span>${esc(c.l)}</span><small>${esc(c.i)}</small></li>`).join('');z.setAttribute('aria-expanded',list.length>0);z.setAttribute('aria-activedescendant',act>=0?'e'+act:'')};
+    const choose=c=>{const {i,...s}=c;ERS.sel=s;erSave();erStep(2)};
+    z.oninput=()=>{list=erSugg(z.value);act=-1;draw();const v=nz(z.value).length>2&&!list.length;document.getElementById('erno').hidden=!v};
     z.onkeydown=e=>{if(e.key==='ArrowDown'&&list.length){e.preventDefault();act=(act+1)%list.length;draw()}else if(e.key==='ArrowUp'&&list.length){e.preventDefault();act=(act-1+list.length)%list.length;draw()}else if(e.key==='Enter'&&list.length){e.preventDefault();choose(list[Math.max(act,0)])}else if(e.key==='Escape'){list=[];draw()}};
     sg.onpointerdown=e=>{const li=e.target.closest('li');if(li){e.preventDefault();choose(list[+li.dataset.k])}};
     z.onblur=()=>setTimeout(()=>{list=[];draw()},120);
@@ -280,42 +286,51 @@ function erResult(keep){
   if(ids.size){for(const [fL,b,lab] of [[okL,1,''],[okL,0,'tous domaines confondus'],[okN,1,'diplômes proches inclus'],[okN,0,'diplômes proches, tous domaines']]){mine=erAgg(t=>ids.has(t[0])&&fL(t[3])&&(!b||okD(t[2])));relax=lab;if(mine.length>=3)break}
     if(!mine.length){mine=erAgg(t=>ids.has(t[0]));relax=mine.length?'autres filières de ton établissement':''}}
   let nat=erAgg(t=>okL(t[3])&&okD(t[2]));if(nat.length<5)nat=erAgg(t=>okN(t[3])&&okD(t[2]));
+  const SL=ERS.sel;let VO={L:[],r:0};if(SL&&!mine.length){VO=erVoisins(SL,t=>okL(t[3])&&okD(t[2]));if(VO.L.length<3)VO=erVoisins(SL,t=>okN(t[3]))}
+  const reg=VO.L,regR=VO.r;
   const mineM=new Map(mine),natM=new Map(nat);
   const favL=FAV.filter(k=>k.startsWith('er:')).map(k=>ER.key.get(k.slice(3))).filter(r=>r!==undefined).map(r=>[r,mineM.get(r)||natM.get(r)||0]);
-  if(erTab==='a'&&!mine.length)erTab='b';if(erTab==='f'&&!favL.length)erTab=mine.length?'a':'b';
-  const L=erTab==='a'?mine:erTab==='b'?nat:favL;
+  if(erTab==='a'&&!mine.length)erTab=reg.length?'r':'b';if(erTab==='r'&&!reg.length)erTab=mine.length?'a':'b';if(erTab==='f'&&!favL.length)erTab=mine.length?'a':reg.length?'r':'b';
+  const L=erTab==='a'?mine:erTab==='r'?reg:erTab==='b'?nat:favL;
   const ctry=new Map();for(const [r,n] of L){const c=ER.R[r][2],o=ctry.get(c)||{n:0,s:0,top:ER.R[r][1]};o.n+=n;o.s++;ctry.set(c,o)}
   if(erC&&!ctry.has(erC))erC='';
   const C=[...ctry].sort((a,b)=>b[1].n-a[1].n),cmax=C.length?C[0][1].n:1;
   const V=erC?L.filter(([r])=>ER.R[r][2]===erC):L,vmax=V.length?Math.max(1,...V.map(x=>x[1])):1;
-  let pin=[46.6,2.4,'France'];const S0=ERS.sel&&[...ids].map(k=>ER.S[k]).find(x=>x.length>4);if(S0)pin=[S0[3],S0[4],'Ton école'];
+  let pin=[46.6,2.4,'France'];const S0=ERS.sel&&[...ids].map(k=>ER.S[k]).find(x=>x.length>4);if(S0)pin=[S0[3],S0[4],'Ton école'];if(SL&&SL.la!=null)pin=[SL.la,SL.lo,SL.k==='v'?SL.d:'Ton école'];
   const W=Math.min(app.clientWidth||880,1100),H=W<600?Math.round(W*.95):Math.round(W*.56);
   let M=erMap(L,pin,erV,W,H);if(erV==='w'&&!M.out){erV='eu';M=erMap(L,pin,erV,W,H)}
   const nS=L.length,nC=ctry.size,nE=L.reduce((a,x)=>a+x[1],0);
-  const who=ERS.sel?ERS.sel.l:'',lab=erTab==='a'?(n=>`élève${n>1?'s':''} de ton établissement`):erTab==='b'?(n=>`étudiant${n>1?'s':''} français`):(n=>n?`départ${n>1?'s':''} 2022-2024`:'');
-  const tabs=[mine.length?['a','Partenaires de ton école',mine.length]:null,['b','Populaires en France',nat.length],favL.length?['f','♥ Ma liste',favL.length]:null].filter(Boolean);
-  const head=erTab==='a'?`<h2><span class="grad">${nS} école${nS>1?'s':''}</span> dans ${nC} pays</h2><p>où sont partis des élèves de <b>${esc(who)}</b>${relax?` <em class="erx">(${esc(relax)})</em>`:''}</p>`:erTab==='b'?`<h2>Les <span class="grad">${Math.min(nS,999)} écoles</span> préférées des Français</h2><p>${esc(lvT[1])}${dmName?' · '+esc(dmName):''}${ids.size&&!mine.length?' · aucun départ trouvé pour ton établissement dans la base':''}</p>`:`<h2><span class="grad">Ta sélection</span> · ${nS} école${nS>1?'s':''}</h2><p>Garde-la pour en parler au service des relations internationales.</p>`;
+  const who=ERS.sel?ERS.sel.l:'',lab=erTab==='a'?(n=>`élève${n>1?'s':''} de ${SL&&SL.k==='v'?'ta ville':'ton établissement'}`):erTab==='r'?(n=>`étudiant${n>1?'s':''} de ta région`):erTab==='b'?(n=>`étudiant${n>1?'s':''} français`):(n=>n?`départ${n>1?'s':''} 2022-2024`:'');
+  const tabs=[mine.length?['a',SL.k==='v'?'Partenaires des écoles de ta ville':'Partenaires de ton école',mine.length]:null,reg.length?['r','Autour de chez toi',reg.length]:null,['b','Populaires en France',nat.length],favL.length?['f','♥ Ma liste',favL.length]:null].filter(Boolean);
+  const head=erTab==='a'?`<h2><span class="grad">${nS} école${nS>1?'s':''}</span> dans ${nC} pays</h2><p>où sont partis des élèves ${SL&&SL.k==='v'?`des établissements de <b>${esc(SL.d)}</b>`:`de <b>${esc(who)}</b>`}${relax?` <em class="erx">(${esc(relax)})</em>`:''}</p>`:erTab==='r'?`<h2><span class="grad">${nS} école${nS>1?'s':''}</span> où l'on part près de chez toi</h2><p>Départs des établissements à moins de ${regR} km ${/^[aeiouyéèêîôœ]/i.test(SL.d)?"d'":'de '}<b>${esc(SL.d)}</b></p>`:erTab==='b'?`<h2>Les <span class="grad">${Math.min(nS,999)} écoles</span> préférées des Français</h2><p>${esc(lvT[1])}${dmName?' · '+esc(dmName):''}${ids.size&&!mine.length?' · aucun séjour enregistré pour ton établissement':''}</p>`:`<h2><span class="grad">Ta sélection</span> · ${nS} école${nS>1?'s':''}</h2><p>Garde-la pour en parler au service des relations internationales.</p>`;
   const card=([r,n],k)=>{const [nm,city,cc,web]=ER.R[r],key='er:'+nm+'|'+cc,url=web||'https://www.google.com/search?q='+encodeURIComponent(nm+' '+city+' Erasmus');
     return `<article class="ers" style="--h:${hue(cc)};--k:${Math.min(k,12)}" data-r="${r}"><div class="ers-top"><span class="ers-cc">${esc(cc==='EL'?'GR':cc==='UK'?'GB':cc)}</span><span class="ers-city">${esc(city)} · ${esc(pays(cc))}</span>${heart(key,'ers-fav')}</div>
-    <h4><button class="ers-name" data-fiche="${esc(key)}">${esc(nm)}</button></h4>${erTab!=='a'&&mineM.has(r)?'<span class="ers-tag">Partenaire de ton école</span>':''}
+    <h4><button class="ers-name" data-fiche="${esc(key)}">${esc(nm)}</button></h4>${erTab!=='a'&&mineM.has(r)&&SL&&SL.k!=='v'?'<span class="ers-tag">Partenaire de ton école</span>':''}
     ${n?`<div class="ers-n"><b>${n}</b> ${lab(n)}</div><div class="ers-bar"><i style="width:${Math.max(4,Math.round(n/vmax*100))}%"></i></div>`:''}
     <div class="ers-ft"><button class="ers-map">${I.pin} Sur la carte</button><a href="${esc(url)}" target="_blank" rel="noopener">${web?'Site officiel':'Rechercher'} ↗</a></div></article>`};
   const PY=erFini()?erPays(mine,nat):[];
-  const paysHTML=PY.length?`<div class="sect-t"><h3>Les pays qui te ressemblent</h3><span>touche un pays pour voir ses écoles</span></div><div class="erpays">${PY.map((x,k)=>`<button class="erpy${k?'':' un'}" data-pays="${x.c}" style="--h:${hue(x.c)}"><span class="erpy-p">${x.p} %</span><b>${esc(pays(x.c))}</b><small>${x.why.length?'Pour toi : '+x.why.map(t=>ERENV[t]).join(', ')+'.':''}</small><em>${x.m?`${x.m} école${x.m>1?'s':''} partenaire${x.m>1?'s':''} de ton école`:`${x.n} école${x.n>1?'s':''} où partent des élèves comme toi`}</em></button>`).join('')}</div><div class="ctarow"><button class="btn" id="erredo">Refaire les questions sur les pays</button></div><p class="hint">Le pourcentage compare tes réponses aux points forts de chaque pays. C'est une idée pour t'aider à choisir : vérifie les cours et le budget avant de te décider.</p>`:'';
-  const html=`${paysHTML}<section class="ermap"><div class="ermap-head"><p class="eyebrow">${I.globe} Erasmus · ${esc(lvT[1])}${dmName?' · '+esc(dmName):''}</p>${head}</div>
+  const paysHTML=PY.length?`<div class="sect-t"><h3>Les pays qui te ressemblent</h3><span>touche un pays pour voir ses écoles</span></div><div class="erpays">${PY.map((x,k)=>`<button class="erpy${k?'':' un'}" data-pays="${x.c}" style="--h:${hue(x.c)}"><span class="erpy-p">${x.p} %</span><b>${esc(pays(x.c))}</b><small>${x.why.length?'Pour toi : '+x.why.map(t=>ERENV[t]).join(', ')+'.':''}</small><em>${x.m?`${x.m} école${x.m>1?'s':''} partenaire${x.m>1?'s':''} de ${ERS.sel&&ERS.sel.k==='v'?'ta ville':'ton école'}`:`${x.n} école${x.n>1?'s':''} où partent des élèves comme toi`}</em></button>`).join('')}</div><div class="ctarow"><button class="btn" id="erredo">Refaire les questions sur les pays</button></div><p class="hint">Le pourcentage compare tes réponses aux points forts de chaque pays. C'est une idée pour t'aider à choisir : vérifie les cours et le budget avant de te décider.</p>`:'';
+  /* ce que l'on sait de l'établissement : charte officielle, départs enregistrés, pays déjà visités */
+  const PV=SL&&SL.p?String(SL.p).split(' ').map(t=>[t.slice(0,2),+t.slice(2)]).filter(t=>/^[A-Z]{2}$/.test(t[0])&&t[1]>0):[];
+  const etabHTML=SL&&SL.k==='e'?`<section class="eret"><h3>${esc(SL.l)} <small>${esc(SL.d)}</small></h3>
+    <p>${SL.ch?`<b class="ok">${I.check} Charte Erasmus</b> ${lv===3?"Ton établissement a la charte officielle pour ses formations après le bac. En CAP ou bac pro, demande au ou à la référente Erasmus si tu peux partir aussi.":"Ton établissement a la charte officielle : il peut organiser des départs après le bac."}`:"On ne trouve pas la charte Erasmus à son nom. Elle peut être au nom d'une université ou d'un réseau : demande à ton établissement."}</p>
+    ${mine.length?'':`<p>Aucun séjour d'études enregistré à son nom entre 2022 et 2024. ${reg.length?'On te montre donc les écoles où partent les élèves des établissements voisins.':''} Demande la liste de ses écoles partenaires : elle seule compte pour partir.</p>`}
+    ${PV.length?`<p>Ses élèves sont déjà allés dans ces pays (stages et voyages de classe compris) : ${PV.map(([c,n])=>`<b>${esc(pays(c))}</b> (${n})`).join(', ')}.</p>`:''}
+    ${SL.w&&/^[\w.-]+\.[a-z]{2,}(\/[\w.\/-]*)?$/.test(SL.w)?`<p><a href="https://${esc(SL.w)}" target="_blank" rel="noopener">Voir son site ↗</a></p>`:''}</section>`:'';
+  const html=`${etabHTML}${paysHTML}<section class="ermap"><div class="ermap-head"><p class="eyebrow">${I.globe} Erasmus · ${esc(lvT[1])}${dmName?' · '+esc(dmName):''}</p>${head}</div>
     <div class="ermap-wrap" style="height:${H}px">${M.svg}${M.out||erV==='w'?`<div class="ermap-ctl seg"><button data-v="eu" class="${erV==='eu'?'on':''}">Europe</button><button data-v="w" class="${erV==='w'?'on':''}">Monde <small>+${M.out}</small></button></div>`:''}<div class="ertip" id="ertip" hidden></div></div>
-    <div class="erstats"><div><b>${nS}</b><span>école${nS>1?'s':''}</span></div><div><b>${nC}</b><span>pays</span></div><div><b>${nE.toLocaleString('fr-FR')}</b><span>${erTab==='a'?'départs de ton école':'départs'}</span></div></div></section>
+    <div class="erstats"><div><b>${nS}</b><span>école${nS>1?'s':''}</span></div><div><b>${nC}</b><span>pays</span></div><div><b>${nE.toLocaleString('fr-FR')}</b><span>${erTab==='a'?(SL&&SL.k==='v'?'départs de ta ville':'départs de ton école'):'départs'}</span></div></div></section>
   ${tabs.length>1?`<div class="ertabs seg" role="tablist">${tabs.map(([k,t,c])=>`<button role="tab" data-t="${k}" class="${erTab===k?'on':''}" aria-selected="${erTab===k}">${t} <small>${c}</small></button>`).join('')}</div>`:''}
-  ${erTab==='a'&&relax?`<p class="hint">Peu de départs pour ton diplôme exact dans ton établissement : on élargit (${esc(relax)}).${/autres filières/.test(relax)?' Ces écoles accueillent les élèves d\'autres formations de ton établissement : demande si l\'accord peut s\'étendre à la tienne.':''}</p>`:''}
+  ${erTab==='a'&&relax?`<p class="hint">Peu de départs pour ton diplôme exact : on élargit (${esc(relax)}).${/autres filières/.test(relax)?' Ces écoles accueillent les élèves d\'autres formations de ton établissement : demande si l\'accord peut s\'étendre à la tienne.':''}</p>`:''}
   ${C.length>1?`<div class="ercs" role="list"><button class="erc${erC?'':' on'}" data-c=""><b>Tous les pays</b><small>${nC} pays</small></button>${C.slice(0,24).map(([c,o])=>`<button class="erc${erC===c?' on':''}" data-c="${c}" style="--h:${hue(c)}"><b>${esc(pays(c))}</b><small>${o.s} école${o.s>1?'s':''} · ${esc(o.top)}</small><i style="width:${Math.max(6,Math.round(o.n/cmax*100))}%"></i></button>`).join('')}</div>`:''}
   <div class="ergrid">${V.slice(0,erN).map(card).join('')}</div>
   ${V.length>erN?`<div class="ctarow" style="justify-content:center"><button class="btn" id="ermore">Voir ${Math.min(24,V.length-erN)} écoles de plus</button></div>`:''}
   <div class="sect-t"><h3>Comment partir</h3><span>les étapes, dans l'ordre</span></div>
   <ol class="ertl"><li><b>Va voir le service des relations internationales</b><span>Au lycée ou en CFA : le ou la référente Erasmus. Ils ont la liste à jour des accords.</span></li><li><b>Candidate tôt</b><span>Souvent un an avant le départ : dossier, notes, parfois un test de langue.</span></li><li><b>Choisis une école partenaire</b><span>Tu pars seulement dans une école liée à la tienne. Les « Partenaires de ton école » sont les plus sûres.</span></li><li><b>Signe ton contrat d'études</b><span>Les cours suivis là-bas comptent dans ton diplôme.</span></li></ol>
-  <p class="src">Sources : Commission européenne, données de mobilité Erasmus+ 2022, 2023 et 2024 (action clé 1, CC BY 4.0) ; liste des établissements de la charte Erasmus (novembre 2026) ; coordonnées GeoNames (CC BY 4.0) ; fond de carte Natural Earth. Ce sont les échanges réellement réalisés, pas la liste officielle des accords : vérifie toujours auprès de ton établissement.</p>
+  <p class="src">Sources : Commission européenne, données de mobilité Erasmus+ 2022, 2023 et 2024 (action clé 1, CC BY 4.0) ; liste des établissements de la charte Erasmus (novembre 2026) ; établissements : Parcoursup 2026 et Onisep ; coordonnées GeoNames (CC BY 4.0) ; fond de carte Natural Earth. Ce sont les échanges réellement réalisés, pas la liste officielle des accords : vérifie toujours auprès de ton établissement.</p>
   <div class="actions"><button class="cta" id="eredit">${I.left} Modifier ma recherche</button><button class="btn" id="erhome">Accueil</button></div>`;
   const bind=()=>{
-    app.querySelectorAll('[data-pays]').forEach(b=>b.onclick=()=>{const c=b.dataset.pays;erTab=mine.some(([r])=>ER.R[r][2]===c)?'a':'b';erC=c;erN=12;const R=(erTab==='a'?mine:nat).map(([r])=>ER.R[r]).find(x=>x[2]===c&&x.length>5);erV=R&&!inEU(R[5],R[4])?'w':'eu';erResult(1);const g=app.querySelector('.ercs')||app.querySelector('.ergrid');g.scrollIntoView({behavior:'smooth',block:'start'})});
+    app.querySelectorAll('[data-pays]').forEach(b=>b.onclick=()=>{const c=b.dataset.pays;erTab=mine.some(([r])=>ER.R[r][2]===c)?'a':reg.some(([r])=>ER.R[r][2]===c)?'r':'b';erC=c;erN=12;const R=(erTab==='a'?mine:erTab==='r'?reg:nat).map(([r])=>ER.R[r]).find(x=>x[2]===c&&x.length>5);erV=R&&!inEU(R[5],R[4])?'w':'eu';erResult(1);const g=app.querySelector('.ercs')||app.querySelector('.ergrid');g.scrollIntoView({behavior:'smooth',block:'start'})});
     const rq=document.getElementById('erredo');if(rq)rq.onclick=()=>{erTire();erAsk(0)};
     const tip=document.getElementById('ertip'),wrap=app.querySelector('.ermap-wrap');
     const showTip=(k,el)=>{const c=M.cs[k];if(!c)return;const a=el.getBoundingClientRect(),b=wrap.getBoundingClientRect();

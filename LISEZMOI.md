@@ -25,6 +25,7 @@ Tu peux aussi changer le texte affiché aux visiteurs dans `"message"`.
 | `questions.js` | La série A (parties, choix multiples, parcours concernés) et les secteurs |
 | `questions2.js` | La série B et les questions ajoutées. Séries A et B : 50 questions chacune, dans les quatre parcours. Si on refait le test, les questions pas encore vues passent en premier ; seules celles de `FIXES` (app.js) reviennent toujours. Ajouter une question : toujours à la fin du fichier ; en retirer une : `off:1` |
 | `questions3.js` | Les questions par public : « Après le bac » (16-17 ans, 50 questions, avec « Actu et réseaux »), Master (20 questions) et Erasmus (20 questions, dont le diplôme, le domaine et l'établissement). `QUOTA` fixe le nombre par partie, `ERPAYS` décrit les pays |
+| `etablissements.json` | Tous les établissements proposés dans la recherche Erasmus (Parcoursup, Onisep, charte Erasmus) ; construit par `outils/build_etablissements.py`, à relancer après `build_erasmus.py` |
 | `metiers.js` | 200 métiers (stage et après bac) |
 | `metiers_master.js` | 80 métiers niveau master. Après un ajout de métier : `node outils/relier_metiers.js` (stage, master) et `outils/build_parcoursup.js` (après le bac) pour le relier aux formations |
 | `ecoles.js` | Classements des écoles de commerce (SIGEM, Financial Times) et leurs campus : à mettre à jour chaque année |
