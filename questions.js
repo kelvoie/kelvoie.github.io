@@ -13,6 +13,7 @@ const SD={BTP:"Tu aimes le concret, voir un ouvrage sortir de terre et avancer e
 // Points : M Manuel, A Analytique, O Organisateur, R Relationnel, C Créatif,
 //          codes secteurs (BTP, SAN, IND, COM, SOC, SPO, NUM, TRA, HOT, MER, ENV, ART, DRO, FIN, SEC, MED, SCI, ADM),
 //   b:1   : question de la série B        off:1 : question retirée (gardée pour relire les anciens résultats)
+//   sauf  : parcours où elle n'est plus posée (voir questions3.js, qui contient aussi Master et Erasmus)
 //   IMPORTANT : ne supprime et ne déplace jamais une question, ajoute les nouvelles à la fin de questions2.js.
 //          L niveau d'études (1 court, 2 bac+2/3, 3 bac+5), ALT alternance, PREPA envie de prépa.
 // Un nombre négatif enlève des points.
@@ -163,5 +164,5 @@ const QB=[
 {s:"Tes études",modes:"m",multi:false,q:"Faire ton master en alternance (école + entreprise, payé), ça te tente ?",o:[
 ["Oui, c'est ce que je préfère",{ALT:2}],["Pourquoi pas",{ALT:1}],["Non, je préfère le temps plein",{}]]}
 ];
-const PARTIES=["Tes matières","Tes loisirs","Ta personnalité","Ton futur travail","Tes études"];
-const byMode=m=>QB.filter(q=>!q.off&&(q.modes||'st pb m').split(' ').includes(m)).map((q,n)=>[q,n]).sort((a,b)=>PARTIES.indexOf(a[0].s)-PARTIES.indexOf(b[0].s)||a[1]-b[1]).map(x=>x[0]);
+const PARTIES=["Tes matières","Actu et réseaux","Tes loisirs","Ta personnalité","Ton futur travail","Tes études","Ta licence","Tes expériences","Ta suite"];
+const byMode=m=>QB.filter(q=>!q.off&&!(q.sauf||[]).includes(m)&&(q.modes||'st pb m').split(' ').includes(m)).map((q,n)=>[q,n]).sort((a,b)=>PARTIES.indexOf(a[0].s)-PARTIES.indexOf(b[0].s)||a[1]-b[1]).map(x=>x[0]);

@@ -55,16 +55,20 @@ const MODES={st:["Stage","Collège ou lycée : trouver où faire mon stage ou un
 const LIST=()=>MODE==='m'?JM:MODE==='st'?J:J.filter(j=>PS.P[j[0]]);
 
 /* ---------- état (sauvegardé sur l'appareil uniquement) ---------- */
-/* Tirage des questions : pour chaque partie, autant de questions que dans la 1re série, prises au hasard
-   parmi les deux séries (questions.js + questions2.js), dans un ordre mélangé. Les questions FIXES sont toujours posées. */
+/* Tirage des questions : dans chaque partie, on alterne une question de la série A et une de la série B, tirées au hasard.
+   Le nombre par partie vient de QUOTA (questions3.js), sinon de la série A. Les questions FIXES sont toujours posées. */
 const FIXES=[/^Les matières que tu aimes vraiment/,/^Ta filière ou tes spécialités/,/^Pour te former/,/^Une classe prépa/,/^Te former en alternance/,/^Ta licence ou ton domaine/,/^Juste après le master/,/^Faire ton master en alternance/,/^Les matières que tu préfères/,/^Tu es en/,/^Deux ans de prépa ECG/,/^Le salaire, pour toi/,/^Étudier en alternance/,/^Ton niveau en maths/];
 const mix=a=>{a=[...a];for(let k=a.length-1;k>0;k--){const r=Math.floor(Math.random()*(k+1));[a[k],a[r]]=[a[r],a[k]]}return a};
 /* questions du dernier test de chaque parcours : si on refait le test, les autres questions passent en premier */
 const vues=()=>{try{return JSON.parse(localStorage.getItem('bm-vues')||'{}')||{}}catch(e){return{}}};
 function noteVues(){try{const v=vues();v[MODE]=Q.map(q=>q.q);localStorage.setItem('bm-vues',JSON.stringify(v))}catch(e){}}
 function drawQ(m){const vu=new Set(vues()[m]||[]),all=byMode(m),parts=[...new Set(all.map(q=>q.s))],out=[];
-  for(const p of parts){const pool=all.filter(q=>q.s===p),n=pool.filter(q=>!q.b).length,fix=pool.filter(q=>FIXES.some(r=>r.test(q.q)));
-    out.push(...mix([...fix,...mix(pool.filter(q=>!fix.includes(q))).sort((a,b)=>vu.has(a.q)-vu.has(b.q)).slice(0,Math.max(0,n-fix.length))]))}
+  for(const p of parts){const pool=all.filter(q=>q.s===p),n=QUOTA[m]?QUOTA[m][p]||0:pool.filter(q=>!q.b).length,sel=pool.filter(q=>FIXES.some(r=>r.test(q.q)));
+    const L=[0,1].map(b=>mix(pool.filter(q=>!sel.includes(q)&&!!q.b===!!b)).sort((x,y)=>vu.has(x.q)-vu.has(y.q)));
+    while(sel.length<n&&L[0].length+L[1].length){let c=sel.filter(q=>q.b).length*2<sel.length?1:0;
+      if(!L[c].length||(vu.has(L[c][0].q)&&L[1-c].length&&!vu.has(L[1-c][0].q)))c=1-c;sel.push(L[c].shift())}
+    let A=mix(sel.filter(q=>!q.b)),B=mix(sel.filter(q=>q.b));if(B.length>A.length)[A,B]=[B,A];
+    while(A.length||B.length){if(A.length)out.push(A.shift());if(B.length)out.push(B.shift())}}
   return out}
 let MODE='pb',Q=drawQ('pb'),i=0,ans=Array(Q.length).fill(null),zone='',screen='intro';
 const blank=()=>Array(Q.length).fill(null);
@@ -77,7 +81,7 @@ const app=document.getElementById('app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),tactile=matchMedia('(hover:none),(max-width:760px)');
 let first=true;
-function render(html,after){const instant=first;first=false;const run=()=>{app.innerHTML=html;after&&after();if(scrollY)scrollTo({top:0,behavior:'instant'})};if(!instant&&screen!=='ask'&&document.startViewTransition&&!calm.matches&&!tactile.matches){const t=document.startViewTransition(run);for(const p of [t.ready,t.finished,t.updateCallbackDone])p.catch(()=>{})}else run()}
+function render(html,after){const instant=first;first=false;const run=()=>{app.innerHTML=html;after&&after();if(scrollY)scrollTo({top:0,behavior:'instant'})};if(!instant&&screen!=='ask'&&screen!=='erq'&&document.startViewTransition&&!calm.matches&&!tactile.matches){const t=document.startViewTransition(run);for(const p of [t.ready,t.finished,t.updateCallbackDone])p.catch(()=>{})}else run()}
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),2400)}
 
 /* ---------- thème ---------- */
@@ -94,8 +98,8 @@ const DIAL=`<svg class="dial" viewBox="0 0 1000 1000" aria-hidden="true"><g>${Ar
 const TILES={
  pb:["Après le bac","BTS, BUT, licence, prépa, santé, ingénieur : trouve ta voie.",`<div class="ar-pb"><svg viewBox="0 0 200 200"><polygon points="100,20 176,75 147,165 53,165 24,75"/><polygon points="100,52 146,85 128,139 72,139 54,85"/><polygon class="me" points="100,30 150,84 120,128 60,155 44,82"/></svg><span>BUT</span><span>Licence</span><span>Prépa</span><span>BTS</span></div>`],
  ge:["Grande école","Commerce, finance, conseil : métiers, salaires et classements.",`<div class="ar-ge"><i style="--v:24%"><b>Stage</b></i><i style="--v:46%"><b>1er emploi</b></i><i style="--v:68%"><b>5 ans</b></i><i style="--v:94%"><b>Senior</b></i></div>`],
- er:["Erasmus","Les écoles à l'étranger liées à ton diplôme et à ton école.",`<div class="ar-er"><svg viewBox="0 0 300 160"><path d="M60 118Q120 10 226 46"/><path d="M60 118Q150 60 262 104"/><path d="M60 118Q84 50 128 34"/><circle cx="60" cy="118" r="9" class="o"/><circle cx="226" cy="46" r="6"/><circle cx="262" cy="104" r="6"/><circle cx="128" cy="34" r="6"/></svg></div>`],
- m:["Master","Tu finis ta licence : choisis le bon master.",`<div class="ar-m"><span>Master</span><span>Licence</span><span>Bac</span></div>`],
+ er:["Erasmus","20 questions pour trouver ton pays, et les écoles liées à la tienne.",`<div class="ar-er"><svg viewBox="0 0 300 160"><path d="M60 118Q120 10 226 46"/><path d="M60 118Q150 60 262 104"/><path d="M60 118Q84 50 128 34"/><circle cx="60" cy="118" r="9" class="o"/><circle cx="226" cy="46" r="6"/><circle cx="262" cy="104" r="6"/><circle cx="128" cy="34" r="6"/></svg></div>`],
+ m:["Master","Tu finis ta licence : 20 questions pour choisir le bon master.",`<div class="ar-m"><span>Master</span><span>Licence</span><span>Bac</span></div>`],
  st:["Stage","Collège ou lycée : où faire ton stage d'observation.",`<div class="ar-st"><b>Juin</b><div>${Array.from({length:15},(_,k)=>`<i${k>4&&k<15&&k%5<5&&k>=5?' class="on"':''}></i>`).join('')}</div></div>`]
 };
 let pickM=null;
@@ -121,7 +125,7 @@ function intro(){
     <div class="box"><div class="city"><label class="bfield">${I.pin}<input id="zone" type="text" role="combobox" aria-label="Ville où tu veux étudier" aria-expanded="false" aria-controls="sug" aria-autocomplete="list" autocomplete="off" placeholder="Dans quelle ville veux-tu étudier ?" value="${esc(zone)}"></label><ul class="sug" id="sug" role="listbox"></ul><p class="bfield ber">${I.globe}Trouve ton école partout dans le monde</p></div>
       <p class="bville">Envie d'étudier ailleurs ? Écris une grande ville, par exemple Paris : tu auras plus de choix.</p>
       <div class="brow"><div class="bchips" role="radiogroup" aria-label="Ton parcours">${Object.keys(TILES).map(k=>`<button role="radio" data-m="${k}" aria-checked="${k===pickM}">${TILES[k][0]}</button>`).join('')}</div><button class="bgo" id="go" aria-label="Commencer">${I.right}</button></div></div>
-    <p class="hx-t"><span>${I.free}100 % gratuit</span><span>${I.lock}Sans inscription</span><span>${I.clock}10 minutes</span></p>
+    <p class="hx-t"><span>${I.free}100 % gratuit</span><span>${I.lock}Sans inscription</span><span>${I.clock}5 à 10 minutes</span></p>
   </section>
   ${going?`<section class="card again"><div class="ring" style="--p:${done?100:Math.round(i/Q.length*100)}"><span>${done?I.check:i+1}</span></div><div><b>${done?'Ton résultat est prêt':'Tu as un test en cours'}</b><small>${TILES[MODE][0]}${done?'':` · question ${i+1} sur ${Q.length}`}</small></div><button class="btn go" id="resume">${done?'Revoir':'Reprendre'} ${I.right}</button></section>`:''}
   <div class="sect-t"><h3>Par où tu commences ?</h3></div>
@@ -200,16 +204,16 @@ function erStep(n){
   if(n===2){const p=ERS.sel;body=`<div class="ersearch">
     ${p?`<div class="erpick"><span class="erpick-i">${I.check}</span><div><b>${esc(p.l)}</b><small>${esc(p.d)}</small></div><button class="btn" id="erch">Changer</button></div>`:`<div class="city"><label class="field erfield">${I.search}<input id="erq" type="text" role="combobox" aria-expanded="false" aria-controls="ersug" aria-autocomplete="list" autocomplete="off" placeholder="Ex. Université de Lille, IUT de Lyon, lycée…"></label><ul class="sug" id="ersug" role="listbox"></ul></div>
     <p class="hint">Tape le nom de ton lycée, CFA, IUT, université ou école, ou simplement ta ville.</p>`}
-    <div class="ctarow"><button class="cta" id="ergo">${p?'Voir mes destinations':'Voir les destinations les plus populaires'} ${I.right}</button></div></div>`}
+    <div class="ctarow"><button class="cta" id="ergo">${erFini()?'Voir mes destinations':p?'Continuer':'Continuer sans établissement'} ${I.right}</button></div></div>`}
   render(`<section class="erw">
-    <div class="erw-top"><button class="iconbtn" id="erback" aria-label="Retour">${I.left}</button><div class="erdots" aria-label="Étape ${n+1} sur 3">${[0,1,2].map(k=>`<i class="${k<=n?'on':''}"></i>`).join('')}</div><span class="erw-k">${I.globe} Erasmus</span></div>
+    <div class="erw-top"><button class="iconbtn" id="erback" aria-label="Retour">${I.left}</button>${erBar(ERS.lv===3&&n===2?2:n+1)}</div>
     <h2 class="erw-q">${Qs[n]}</h2><p class="erw-h">${Hs[n]}</p>${chips?`<div class="erchips">${chips}</div>`:''}
     ${body}</section>`,()=>{
     document.getElementById('erback').onclick=()=>n===0?(MODE=prevMode,intro()):erStep(n===2&&ERS.lv===3?0:n-1);
     app.querySelectorAll('.erchip').forEach(b=>b.onclick=()=>erStep(+b.dataset.s));
     app.querySelectorAll('.ert').forEach(b=>b.onclick=()=>{ERS.lv=+b.dataset.v;if(ERS.lv===3)ERS.dm=-1;erSave();erStep(ERS.lv===3?2:1)});
     app.querySelectorAll('.erd').forEach(b=>b.onclick=()=>{ERS.dm=+b.dataset.v;erSave();erStep(2)});
-    const go=document.getElementById('ergo');if(go)go.onclick=()=>{erC='';erN=12;erTab=ERS.sel?'a':'b';erV='eu';erResult()};
+    const go=document.getElementById('ergo');if(go)go.onclick=()=>{erC='';erN=12;erTab=ERS.sel?'a':'b';erV='eu';if(erFini())return erResult();if(!erQz())erTire();erAsk(erQz().a.findIndex(x=>!x))};
     const ch=document.getElementById('erch');if(ch)ch.onclick=()=>{ERS.sel=null;erSave();erStep(2);setTimeout(()=>{const q=document.getElementById('erq');q&&q.focus()},60)};
     const z=document.getElementById('erq');if(!z)return;const sg=document.getElementById('ersug');let list=[],act=-1;
     const draw=()=>{sg.innerHTML=list.map((c,k)=>`<li role="option" id="e${k}" aria-selected="${k===act}" data-k="${k}"><span>${esc(c.l)}</span><small>${esc(c.d)} · ${c.n} départ${c.n>1?'s':''}</small></li>`).join('');z.setAttribute('aria-expanded',list.length>0);z.setAttribute('aria-activedescendant',act>=0?'e'+act:'')};
@@ -220,6 +224,34 @@ function erStep(n){
     z.onblur=()=>setTimeout(()=>{list=[];draw()},120);
   });
 }
+
+/* Questions sur les pays : 20 questions en tout avec le diplôme, le domaine et l'établissement.
+   ERS.qz = {q:[numéros dans ERQ], a:[réponses]}, gardé sur l'appareil. */
+const ERTOT=20,erProfil=()=>ERS.lv===3?2:3;
+const erBar=k=>`<div class="erdots erfil" role="progressbar" aria-valuemin="0" aria-valuemax="${ERTOT}" aria-valuenow="${k}" aria-label="Avancement"><i><u style="width:${k/ERTOT*100}%"></u></i></div><span class="erw-k">${k} / ${ERTOT}</span>`;
+const erQz=()=>{const z=ERS.qz;return z&&Array.isArray(z.q)&&Array.isArray(z.a)&&z.q.length===ERTOT-erProfil()&&z.a.length===z.q.length&&z.q.every((k,n)=>ERQ[k]&&(!z.a[n]||z.a[n].every(x=>ERQ[k].o[x])))?z:null};
+const erFini=()=>{const z=erQz();return !!z&&z.a.every(x=>x&&x.length)};
+function erTire(){const av=new Set(ERS.qz&&Array.isArray(ERS.qz.q)?ERS.qz.q:[]),N=ERTOT-erProfil();
+  const reste=mix([...ERQ.keys()].slice(ERFIXE)).sort((a,b)=>av.has(a)-av.has(b)).slice(0,N-ERFIXE);
+  const q=mix([...Array(ERFIXE).keys(),...reste]);ERS.qz={q,a:Array(q.length).fill(null)};erSave()}
+function erAsk(n){
+  screen='erq';const z=erQz();if(!z)return erStep(0);const q=ERQ[z.q[n]],sel=z.a[n]||[],last=n===z.q.length-1;let pris=false;const vu=performance.now();
+  const suite=()=>last?(screen='er',erResult()):erAsk(n+1);
+  render(`<section class="erw ask"><div class="erw-top"><button class="iconbtn" id="prev" aria-label="Question précédente">${I.left}</button>${erBar(erProfil()+n+1)}</div>
+  <p class="eyebrow">${I.globe} Erasmus · ton pays</p><h2 class="erw-q">${esc(q.q)}</h2><p class="qh">${q.multi?`<span class="multi">${I.check}Plusieurs réponses possibles</span>`:''}</p>
+  <div class="opts pic" role="${q.multi?'group':'radiogroup'}" aria-label="${esc(q.q)}">${q.o.map((o,k)=>`<button class="opt${sel.includes(k)?' sel':''}" role="${q.multi?'checkbox':'radio'}" aria-checked="${sel.includes(k)}" data-k="${k}" style="--k:${k}"><b class="em" aria-hidden="true">${q.e[k]}</b><span>${esc(o[0])}</span><i class="tick">${I.check}</i></button>`).join('')}</div></section>
+  <div class="qnav"><span><span class="qn">${nSel(sel)}</span></span><button class="btn go" id="next"${sel.length?'':' disabled'}>${last?'Voir mes pays':'Suivant'} ${I.right}</button></div>`,()=>{
+    const peint=()=>{const s=z.a[n]||[];app.querySelectorAll('.opt').forEach(b=>{const on=s.includes(+b.dataset.k);b.classList.toggle('sel',on);b.setAttribute('aria-checked',on)});document.getElementById('next').disabled=!s.length;app.querySelector('.qn').textContent=nSel(s)};
+    app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;if(pris||performance.now()-vu<150)return;
+      if(!q.multi){pris=true;z.a[n]=[k];erSave();peint();setTimeout(suite,90);return}
+      const s=z.a[n]||[],m=s.includes(k)?s.filter(x=>x!==k):[...s,k];z.a[n]=m.length?m:null;erSave();peint()});
+    document.getElementById('prev').onclick=()=>n?erAsk(n-1):erStep(2);
+    document.getElementById('next').onclick=()=>{if((z.a[n]||[]).length)suite()};
+  })}
+const erEnvies=()=>{const z=erQz();return erSomme(z.q.map((k,n)=>[ERQ[k],z.a[n]]))};
+/* les pays proposés : seulement ceux où partent des élèves du même niveau (nat) ou de l'établissement (mine) */
+function erPays(mine,nat){const cpt=L=>{const m=new Map();for(const [r] of L)m.set(ER.R[r][2],(m.get(ER.R[r][2])||0)+1);return m},M=cpt(mine),N=cpt(nat);
+  return erAffin(erEnvies()).filter(x=>M.has(x.c)||N.has(x.c)).filter((x,k)=>k<3||x.s>0).slice(0,6).map(x=>({...x,p:Math.max(5,Math.min(98,Math.round(45+60*x.s))),m:M.get(x.c)||0,n:N.get(x.c)||0}))}
 
 /* Carte : projection de Mercator, identique à outils/build_carte.py */
 const PRJ=(lon,lat)=>{lat=Math.max(-60,Math.min(80,lat));return [lon*10,-Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))*1800/Math.PI]};
@@ -268,7 +300,9 @@ function erResult(keep){
     <h4><button class="ers-name" data-fiche="${esc(key)}">${esc(nm)}</button></h4>${erTab!=='a'&&mineM.has(r)?'<span class="ers-tag">Partenaire de ton école</span>':''}
     ${n?`<div class="ers-n"><b>${n}</b> ${lab(n)}</div><div class="ers-bar"><i style="width:${Math.max(4,Math.round(n/vmax*100))}%"></i></div>`:''}
     <div class="ers-ft"><button class="ers-map">${I.pin} Sur la carte</button><a href="${esc(url)}" target="_blank" rel="noopener">${web?'Site officiel':'Rechercher'} ↗</a></div></article>`};
-  const html=`<section class="ermap"><div class="ermap-head"><p class="eyebrow">${I.globe} Erasmus · ${esc(lvT[1])}${dmName?' · '+esc(dmName):''}</p>${head}</div>
+  const PY=erFini()?erPays(mine,nat):[];
+  const paysHTML=PY.length?`<div class="sect-t"><h3>Les pays qui te ressemblent</h3><span>touche un pays pour voir ses écoles</span></div><div class="erpays">${PY.map((x,k)=>`<button class="erpy${k?'':' un'}" data-pays="${x.c}" style="--h:${hue(x.c)}"><span class="erpy-p">${x.p} %</span><b>${esc(pays(x.c))}</b><small>${x.why.length?'Pour toi : '+x.why.map(t=>ERENV[t]).join(', ')+'.':''}</small><em>${x.m?`${x.m} école${x.m>1?'s':''} partenaire${x.m>1?'s':''} de ton école`:`${x.n} école${x.n>1?'s':''} où partent des élèves comme toi`}</em></button>`).join('')}</div><div class="ctarow"><button class="btn" id="erredo">Refaire les questions sur les pays</button></div><p class="hint">Le pourcentage compare tes réponses aux points forts de chaque pays. C'est une idée pour t'aider à choisir : vérifie les cours et le budget avant de te décider.</p>`:'';
+  const html=`${paysHTML}<section class="ermap"><div class="ermap-head"><p class="eyebrow">${I.globe} Erasmus · ${esc(lvT[1])}${dmName?' · '+esc(dmName):''}</p>${head}</div>
     <div class="ermap-wrap" style="height:${H}px">${M.svg}${M.out||erV==='w'?`<div class="ermap-ctl seg"><button data-v="eu" class="${erV==='eu'?'on':''}">Europe</button><button data-v="w" class="${erV==='w'?'on':''}">Monde <small>+${M.out}</small></button></div>`:''}<div class="ertip" id="ertip" hidden></div></div>
     <div class="erstats"><div><b>${nS}</b><span>école${nS>1?'s':''}</span></div><div><b>${nC}</b><span>pays</span></div><div><b>${nE.toLocaleString('fr-FR')}</b><span>${erTab==='a'?'départs de ton école':'départs'}</span></div></div></section>
   ${tabs.length>1?`<div class="ertabs seg" role="tablist">${tabs.map(([k,t,c])=>`<button role="tab" data-t="${k}" class="${erTab===k?'on':''}" aria-selected="${erTab===k}">${t} <small>${c}</small></button>`).join('')}</div>`:''}
@@ -281,6 +315,8 @@ function erResult(keep){
   <p class="src">Sources : Commission européenne, données de mobilité Erasmus+ 2022, 2023 et 2024 (action clé 1, CC BY 4.0) ; liste des établissements de la charte Erasmus (novembre 2026) ; coordonnées GeoNames (CC BY 4.0) ; fond de carte Natural Earth. Ce sont les échanges réellement réalisés, pas la liste officielle des accords : vérifie toujours auprès de ton établissement.</p>
   <div class="actions"><button class="cta" id="eredit">${I.left} Modifier ma recherche</button><button class="btn" id="erhome">Accueil</button></div>`;
   const bind=()=>{
+    app.querySelectorAll('[data-pays]').forEach(b=>b.onclick=()=>{const c=b.dataset.pays;erTab=mine.some(([r])=>ER.R[r][2]===c)?'a':'b';erC=c;erN=12;const R=(erTab==='a'?mine:nat).map(([r])=>ER.R[r]).find(x=>x[2]===c&&x.length>5);erV=R&&!inEU(R[5],R[4])?'w':'eu';erResult(1);const g=app.querySelector('.ercs')||app.querySelector('.ergrid');g.scrollIntoView({behavior:'smooth',block:'start'})});
+    const rq=document.getElementById('erredo');if(rq)rq.onclick=()=>{erTire();erAsk(0)};
     const tip=document.getElementById('ertip'),wrap=app.querySelector('.ermap-wrap');
     const showTip=(k,el)=>{const c=M.cs[k];if(!c)return;const a=el.getBoundingClientRect(),b=wrap.getBoundingClientRect();
       tip.innerHTML=`<button class="ertip-x" aria-label="Fermer">×</button><b>${esc(c.city)}</b><small>${esc(pays(c.cc))} · ${c.n} ${lab(c.n)||'départs'}</small><ul>${c.rs.slice(0,4).map(([r,n])=>`<li>${esc(ER.R[r][0])}${n?` <em>${n}</em>`:''}</li>`).join('')}</ul>`;
@@ -462,7 +498,7 @@ function ask(){
   });
 }
 /* réponses « aucune » : elles décochent les autres */
-const NONE=/^(Aucun|Rien|Je ne |Je lis peu|Je suis au collège|Peu importe|Pas grand-chose|Je préfère laisser)/;
+const NONE=/^(Aucun|Rien|Ce n'est pas|Je n'ai pas|Je ne |Je lis peu|Je suis au collège|Peu importe|Pas grand-chose|Je préfère laisser)/;
 let lock=false,vuA=0; /* vuA : moment où la question s'affiche, pour ignorer un double appui */
 function choose(k){
   const q=Q[i];if(lock||k>=q.o.length||performance.now()-vuA<150)return;
