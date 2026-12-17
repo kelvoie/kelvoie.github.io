@@ -10,6 +10,7 @@ const EMAIL_PILOTAGE = 'TON-ADRESSE-GMAIL';
 
 /** À lancer une seule fois : active l'envoi chaque matin et envoie un premier récapitulatif. */
 function installerPilotage() {
+  ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL); // redemande les cases oubliées dans l'écran d'autorisation
   envoyerPilotage(); // s'arrête ici avec une erreur claire si la lecture ne marche pas
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'envoyerPilotage').forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('envoyerPilotage').timeBased().everyDays(1).atHour(6).create();
