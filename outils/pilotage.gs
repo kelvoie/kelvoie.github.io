@@ -23,7 +23,7 @@ function envoyerPilotage() {
   const base = 'projects/' + PROJET + '/databases/(default)/documents';
   const rep = UrlFetchApp.fetch('https://firestore.googleapis.com/v1/' + base + ':batchGet', {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'x-goog-user-project': PROJET },
     payload: JSON.stringify({ documents: jours.map(j => base + '/stats/' + j) })
   });
   if (rep.getResponseCode() !== 200) throw new Error('Firestore a répondu ' + rep.getResponseCode() + ' : ' + rep.getContentText().slice(0, 300));
