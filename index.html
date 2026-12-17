@@ -18,7 +18,7 @@
 <meta property="og:url" content="https://kelvoie.github.io/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Kelvoie","alternateName":"Kelvoie orientation","applicationCategory":"EducationalApplication","operatingSystem":"Web","inLanguage":"fr","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"description":"Test d'orientation gratuit : 50 questions pour trouver ton secteur, tes métiers et les formations près de chez toi."}</script>
-<script src="theme.js?v=202612162219"></script>
+<script src="theme.js?v=202612171610"></script>
 <style>
 @font-face { font-family: 'Bricolage Grotesque'; font-style: normal; font-weight: 600 800; font-stretch: 100%; font-display: swap; src: url(polices/bricolage-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: 'Bricolage Grotesque'; font-style: normal; font-weight: 600 800; font-stretch: 100%; font-display: swap; src: url(polices/bricolage-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
@@ -478,6 +478,20 @@ dialog.sheet{overscroll-behavior:contain}
 html:has(dialog.sheet[open]){overflow:hidden}
 }
 @media(prefers-reduced-motion:reduce){.opt,.job,.ert,.erd,.ers,.tile{animation:none}}
+/* mot du fondateur */
+.mot{position:relative;display:flex;align-items:center;gap:12px;width:fit-content;max-width:100%;margin:0 auto 26px;padding:10px 18px 10px 10px;border:1px solid rgba(255,255,255,.2);border-radius:22px;background:rgba(20,23,40,.82);color:#fff;text-align:left;cursor:pointer;box-shadow:0 16px 40px -14px rgba(0,0,0,.55);animation:motin .6s .5s cubic-bezier(.2,1.3,.4,1) both}
+.mot img{width:42px;height:42px;border-radius:13px;flex:none}
+.mot b,.mot small{display:block;line-height:1.35}.mot b{font-size:14.5px}.mot small{font-size:14px;color:#c9cee0}
+.mot i{display:grid;place-items:center;flex:none;width:22px;height:22px;margin-left:4px;border-radius:50%;background:#e0245e;color:#fff;font:700 12.5px/1 Inter,system-ui,sans-serif}
+.mot.lu i{display:none}
+@media(hover:hover){.mot:hover{border-color:rgba(255,255,255,.45)}}
+@keyframes motin{from{opacity:0;transform:translateY(-26px) scale(.94)}}
+.dm-h{display:flex;align-items:center;gap:12px;padding:0 44px 14px 0;border-bottom:1px solid var(--line)}
+.dm-h img{width:46px;height:46px;flex:none}dialog.sheet .dm-h h2{font-size:20px;margin:0}.dm-h small{color:var(--soft)}
+.dm{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:18px 0 20px}
+.dm p{margin:0;max-width:88%;padding:10px 15px;border-radius:8px 20px 20px 8px;background:light-dark(#eceef5,#23283b);animation:rise .35s calc(var(--n)*.45s + .15s) both}
+.dm p:first-child{border-top-left-radius:20px}.dm p:last-child{border-bottom-left-radius:20px}
+.dm-go{width:100%;justify-content:center}
 </style>
 </head>
 <body>
@@ -496,16 +510,16 @@ html:has(dialog.sheet[open]){overflow:hidden}
 </main>
 <footer>Kelvoie · gratuit, sans inscription. Compte facultatif : ton e-mail, tes favoris et les résultats que tu gardes sont enregistrés (Google Firebase), et tu peux tout supprimer à tout moment. <button class="lnk" data-priv>Confidentialité et mentions légales</button><br>© 2026 Kelvoie, tous droits réservés : copie et réutilisation interdites sans accord.<br>Site indépendant, non affilié à Parcoursup, à l'Onisep ni au ministère. Données publiques sous Licence Ouverte Etalab 2.0 : offre de formation Parcoursup 2026 (ministère de l'Enseignement supérieur), Onisep, InserJeunes, geo.api.gouv.fr. Les questions et correspondances sont indicatives : vérifie toujours sur la fiche Parcoursup.</footer>
 
-<script src="questions.js?v=202612162219"></script>
-<script src="metiers.js?v=202612162219"></script>
-<script src="metiers_master.js?v=202612162219"></script>
-<script src="grandes_ecoles.js?v=202612162219"></script>
-<script src="ecoles.js?v=202612162219"></script>
-<script src="questions2.js?v=202612162219"></script>
-<script src="picto.js?v=202612162219"></script>
-<script src="questions3.js?v=202612162219"></script>
-<script src="firebase-config.js?v=202612162219"></script>
-<script src="compte.js?v=202612162219"></script>
-<script src="app.js?v=202612162219"></script>
+<script src="questions.js?v=202612171610"></script>
+<script src="metiers.js?v=202612171610"></script>
+<script src="metiers_master.js?v=202612171610"></script>
+<script src="grandes_ecoles.js?v=202612171610"></script>
+<script src="ecoles.js?v=202612171610"></script>
+<script src="questions2.js?v=202612171610"></script>
+<script src="picto.js?v=202612171610"></script>
+<script src="questions3.js?v=202612171610"></script>
+<script src="firebase-config.js?v=202612171610"></script>
+<script src="compte.js?v=202612171610"></script>
+<script src="app.js?v=202612171610"></script>
 </body>
 </html>

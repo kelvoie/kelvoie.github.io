@@ -120,6 +120,7 @@ function intro(){
   screen='intro';const going=started(),done=finished();pickM=pickM||MODE;
   const njobs=k=>new Set([...J,...JM].filter(j=>j[1]===k).map(j=>j[0])).size;
   render(`<section class="stage hx"><div class="stage-bg">${DIAL}</div>
+    <button class="mot${motLu()?' lu':''}" id="mot" aria-haspopup="dialog"><img src="favicon.svg" alt=""><span><b>Le fondateur de Kelvoie</b><small>J’ai un mot pour toi 👋</small></span><i aria-hidden="true">1</i></button>
     <h1>Trouve le métier<br><span class="grad">qui te ressemble.</span></h1>
     <p class="lead">Réponds à quelques questions. La boussole te montre tes métiers et les écoles dans la ville de ton choix.</p>
     <div class="box"><div class="city"><label class="bfield">${I.pin}<input id="zone" type="text" role="combobox" aria-label="Ville où tu veux étudier" aria-expanded="false" aria-controls="sug" aria-autocomplete="list" autocomplete="off" placeholder="Dans quelle ville veux-tu étudier ?" value="${esc(zone)}"></label><ul class="sug" id="sug" role="listbox"></ul><p class="bfield ber">${I.globe}Trouve ton école partout dans le monde</p></div>
@@ -137,6 +138,7 @@ function intro(){
     app.querySelectorAll('.bchips button').forEach(b=>b.onclick=()=>{pickM=b.dataset.m;mark()});
     const go=()=>{if(pickM==='er')return openMode('er');if(started()||!geo(z.value))return cityStep(pickM);startTest(pickM,z.value.trim())};
     cityBox(z,document.getElementById('sug'),null,go);document.getElementById('go').onclick=go;
+    document.getElementById('mot').onclick=motOpen;
     app.querySelectorAll('.tile').forEach(b=>b.onclick=()=>{pickM=b.dataset.m;openMode(pickM)});
     app.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>secSheet(b.dataset.sec));
     const r=document.getElementById('resume');if(r)r.onclick=()=>{dataFor(MODE);finished()?result():ask()};
@@ -778,6 +780,22 @@ function resultGE(){
       fz.querySelectorAll('.tab').forEach(x=>x.onclick=()=>paint(x.dataset.t,false));const a=fz.querySelector('[data-all]');if(a)a.onclick=()=>paint(t,true)};
     paint(order.find(t=>n[t].length)||order[0],false);
   });
+}
+
+/* ---------- mot du fondateur (bulle de l'accueil) ---------- */
+const MOT=['Salut ! 👋','Je suis le fondateur de Kelvoie. Je viens de terminer mes études, un master de finance.',
+  'Je voulais mettre mon expérience en développement web au service des autres. Alors j’ai créé ce site.',
+  'Il rassemble au même endroit les données de Parcoursup, de l’Onisep et d’autres sources officielles.',
+  'Mon but : que tu aies plus de possibilités et plus de choix pour tes vœux Parcoursup ou tes études après le bac.',
+  'C’est gratuit, et c’est fait pour toi. Bonne découverte ! 🚀'];
+const motLu=()=>{try{return localStorage.getItem('bm-mot')==='1'}catch(e){return false}};
+function motOpen(){
+  try{localStorage.setItem('bm-mot','1')}catch(e){}
+  const b=document.getElementById('mot');if(b)b.classList.add('lu');
+  sheet('mot',`<div class="dm-h"><img src="favicon.svg" alt=""><div><h2>Le fondateur de Kelvoie</h2><small>Message de bienvenue</small></div></div>
+    <div class="dm">${MOT.map((t,n)=>`<p style="--n:${n}">${t}</p>`).join('')}</div>
+    <button class="btn go dm-go">C’est parti ${I.right}</button>`);
+  dlg.querySelector('.dm-go').onclick=()=>dlg.close();
 }
 
 /* ---------- maintenance ---------- */
