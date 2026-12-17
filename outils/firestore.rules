@@ -1,7 +1,8 @@
 rules_version = '2';
 // Règles de sécurité Firestore — à coller dans la console Firebase : Firestore Database > Règles > Publier.
 // Principe : tout est interdit, sauf qu'un utilisateur connecté, dont l'e-mail est vérifié,
-// peut lire, écrire et supprimer SON document (favoris et résultats), et rien d'autre.
+// peut lire, écrire et supprimer SON document (favoris et résultats), et que les visiteurs
+// peuvent ajouter 1 aux compteurs anonymes du jour, sans pouvoir les lire.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -26,6 +27,38 @@ service cloud.firestore {
       allow list: if false;
       allow create, update: if owner(uid) && verified() && validDoc();
       allow delete: if owner(uid);
+    }
+
+    // Statistiques anonymes : un document par jour, que des compteurs.
+    // N'importe quel visiteur peut ajouter 1 (jamais plus, jamais retirer), seulement pour aujourd'hui.
+    // Personne ne peut les lire depuis le site : seul le script privé du propriétaire y accède.
+    function compteurs() {
+      return ['vis','mob','nou','uj','us','um','ut','s_dir','s_mot','s_res','s_aut',
+        'd_pb','d_ge','d_er','d_m','d_st','f_pb','f_ge','f_er','f_m','f_st','par','gar'];
+    }
+    function avant() {
+      return resource == null ? {} : resource.data;
+    }
+    function plusUn(k) {
+      return request.resource.data.get(k, 0) is int
+        && (request.resource.data.get(k, 0) - avant().get(k, 0)) in [0, 1];
+    }
+    function bonJour(j) {
+      // minuit UTC de ce jour : au plus 2 h dans le futur (heure d'été à Paris), au plus 25 h dans le passé
+      let d = timestamp.date(int(j[0:4]), int(j[5:7]), int(j[8:10])).toMillis();
+      return j.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$')
+        && request.time.toMillis() - d > -7500000 && request.time.toMillis() - d < 90000000;
+    }
+    match /stats/{jour} {
+      allow read, delete: if false;
+      allow create, update: if bonJour(jour)
+        && request.resource.data.keys().hasOnly(compteurs())
+        && plusUn('vis') && plusUn('mob') && plusUn('nou')
+        && plusUn('uj') && plusUn('us') && plusUn('um') && plusUn('ut')
+        && plusUn('s_dir') && plusUn('s_mot') && plusUn('s_res') && plusUn('s_aut')
+        && plusUn('d_pb') && plusUn('d_ge') && plusUn('d_er') && plusUn('d_m') && plusUn('d_st')
+        && plusUn('f_pb') && plusUn('f_ge') && plusUn('f_er') && plusUn('f_m') && plusUn('f_st')
+        && plusUn('par') && plusUn('gar');
     }
 
     // Tout le reste de la base est fermé.

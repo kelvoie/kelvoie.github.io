@@ -104,7 +104,7 @@ const TILES={
 };
 let pickM=null;
 const started=()=>ans.some(a=>a!==null),finished=()=>ans.every(a=>a!==null);
-function startTest(m,z){MODE=m;Q=drawQ(m);noteVues();ans=blank();zone=z;i=0;save();dataFor(m);ask()}
+function startTest(m,z){BMStat.debut(m);MODE=m;Q=drawQ(m);noteVues();ans=blank();zone=z;i=0;save();dataFor(m);ask()}
 function openMode(m){if(m==='er'){prevMode=MODE;erasmus()}else cityStep(m)}
 /* champ ville avec suggestions : onPick est appelé quand une ville est choisie, onEnter sur Entrée */
 function cityBox(z,sg,onChange,onEnter){
@@ -221,7 +221,7 @@ function erStep(n){
     app.querySelectorAll('.erchip').forEach(b=>b.onclick=()=>erStep(+b.dataset.s));
     app.querySelectorAll('.ert').forEach(b=>b.onclick=()=>{ERS.lv=+b.dataset.v;if(ERS.lv===3)ERS.dm=-1;erSave();erStep(ERS.lv===3?2:1)});
     app.querySelectorAll('.erd').forEach(b=>b.onclick=()=>{ERS.dm=+b.dataset.v;erSave();erStep(2)});
-    const go=document.getElementById('ergo');if(go)go.onclick=()=>{erC='';erN=12;erTab=ERS.sel?'a':'b';erV='eu';if(erFini())return erResult();if(!erQz())erTire();erAsk(erQz().a.findIndex(x=>!x))};
+    const go=document.getElementById('ergo');if(go)go.onclick=()=>{erC='';erN=12;erTab=ERS.sel?'a':'b';erV='eu';if(erFini())return erResult();if(!erQz()){erTire();BMStat.debut('er')}erAsk(erQz().a.findIndex(x=>!x))};
     const ch=document.getElementById('erch');if(ch)ch.onclick=()=>{ERS.sel=null;erSave();erStep(2);setTimeout(()=>{const q=document.getElementById('erq');q&&q.focus()},60)};
     const z=document.getElementById('erq');if(!z)return;const sg=document.getElementById('ersug');let list=[],act=-1;
     const draw=()=>{sg.innerHTML=list.map((c,k)=>`<li role="option" id="e${k}" aria-selected="${k===act}" data-k="${k}"><span>${esc(c.l)}</span><small>${esc(c.i)}</small></li>`).join('');z.setAttribute('aria-expanded',list.length>0);z.setAttribute('aria-activedescendant',act>=0?'e'+act:'')};
@@ -244,7 +244,7 @@ function erTire(){const av=new Set(ERS.qz&&Array.isArray(ERS.qz.q)?ERS.qz.q:[]),
   const q=mix([...Array(ERFIXE).keys(),...reste]);ERS.qz={q,a:Array(q.length).fill(null)};erSave()}
 function erAsk(n){
   screen='erq';const z=erQz();if(!z)return erStep(0);const q=ERQ[z.q[n]],sel=z.a[n]||[],last=n===z.q.length-1;let pris=false;const vu=performance.now();
-  const suite=()=>last?(screen='er',erResult()):erAsk(n+1);
+  const suite=()=>last?(screen='er',BMStat.fin('er'),erResult()):erAsk(n+1);
   render(`<section class="erw ask"><div class="erw-top"><button class="iconbtn" id="prev" aria-label="Question précédente">${I.left}</button>${erBar(erProfil()+n+1)}</div>
   <p class="eyebrow">${I.globe} Erasmus · ton pays</p><h2 class="erw-q">${esc(q.q)}</h2><p class="qh">${q.multi?`<span class="multi">${I.check}Plusieurs réponses possibles</span>`:''}</p>
   <div class="opts pic" role="${q.multi?'group':'radiogroup'}" aria-label="${esc(q.q)}">${q.o.map((o,k)=>`<button class="opt${sel.includes(k)?' sel':''}" role="${q.multi?'checkbox':'radio'}" aria-checked="${sel.includes(k)}" data-k="${k}" style="--k:${k}"><b class="em" aria-hidden="true">${q.e[k]}</b><span>${esc(o[0])}</span><i class="tick">${I.check}</i></button>`).join('')}</div></section>
@@ -372,7 +372,7 @@ function favSave(){favStore();sync()}
 const resNow=()=>({d:Date.now(),m:MODE,z:zone,q:Q.map(q=>QB.indexOf(q)),a:ans,t:CURT});
 const resSame=r=>r.m===MODE&&r.z===zone&&JSON.stringify(r.a)===JSON.stringify(ans)&&r.q.every((k,n)=>QB[k]===Q[n]);
 const later=()=>BMAuth.user()&&!BMAuth.verified()?' · valide ton e-mail pour le retrouver partout':'';
-function addRes(r){if(!RES.some(x=>x.m===r.m&&x.z===r.z&&JSON.stringify(x.a)===JSON.stringify(r.a)))RES=[r,...RES].slice(0,10);resStore();sync();toast('Résultat enregistré ✓'+later())}
+function addRes(r){if(!RES.some(x=>x.m===r.m&&x.z===r.z&&JSON.stringify(x.a)===JSON.stringify(r.a))){RES=[r,...RES].slice(0,10);BMStat.garde()}resStore();sync();toast('Résultat enregistré ✓'+later())}
 /* sans compte, on garde l'action en attente et on ouvre l'inscription */
 function needAcct(p){PEND=p;BMAuth.warm();acctMode='up';acctOpen()}
 function runPend(){const p=PEND;PEND=null;if(!p)return;if(p.fav){if(!isFav(p.fav))FAV.unshift(p.fav);favSave();markFav(p.fav,true);toast('Ajoutée à tes favoris ♥'+later())}else{addRes(p.res);paintKeep()}}
@@ -434,13 +434,15 @@ function fiche(k){
 /* compte */
 let acctMode='in';
 function privacy(){const from=dlg.open&&dlg.dataset.v==='acct';sheet('priv',`<p class="eyebrow">Confidentialité</p><h2>Tes données, en clair</h2>
-  <h3 class="fh3">Sans compte</h3><p class="fs">Tes réponses, tes résultats et tes réglages restent sur ton appareil. Pas de publicité, pas de mesure d'audience, pas de cookie de suivi. Comme pour tout site, l'hébergeur (GitHub) voit l'adresse IP des visiteurs pour faire fonctionner et protéger le service.</p>
+  <h3 class="fh3">Sans compte</h3><p class="fs">Tes réponses, tes résultats et tes réglages restent sur ton appareil. Pas de publicité, pas de cookie de suivi. Comme pour tout site, l'hébergeur (GitHub) voit l'adresse IP des visiteurs pour faire fonctionner et protéger le service.</p>
+  <h3 class="fh3">Les statistiques du site</h3><p class="fs">On compte les visites, les tests commencés et terminés, les partages et les résultats gardés, pour savoir si le site est utile. On note aussi si la visite vient d'un téléphone, et si elle arrive d'un moteur de recherche, d'un réseau social ou d'un lien direct. Ce sont de simples totaux par jour, enregistrés chez Google Firebase : ni ton nom, ni tes réponses, ni ta ville, ni numéro d'identification. Google voit l'adresse IP le temps de l'envoi, mais elle n'est pas gardée dans nos totaux. Ton appareil retient seulement la date de ton dernier passage et le test en cours, 13 mois au maximum, pour ne pas te compter deux fois.</p>
+  <label class="chk"><input type="checkbox" id="statnon"${BMStat.refus()?' checked':''}> <span>Ne pas me compter dans les statistiques</span></label>
   <h3 class="fh3">Avec un compte</h3><p class="fs">Nous enregistrons ton adresse e-mail, tes écoles favorites et les résultats que tu choisis de garder (avec tes réponses au test). Ça sert uniquement à faire marcher le compte que tu as demandé : c'est la base légale « contrat » du RGPD. L'e-mail et le mot de passe sont obligatoires pour avoir un compte, mais le compte, lui, est facultatif.</p>
   <h3 class="fh3">Si tu es mineur</h3><p class="fs">Le compte est réservé aux 15 ans et plus. Avant 15 ans, fais le test sans compte, ou demande à un parent de créer le compte avec son adresse. Un parent peut demander à tout moment la suppression du compte de son enfant, en écrivant à <a href="mailto:kelvoie75@outlook.fr">kelvoie75@outlook.fr</a>.</p>
   <h3 class="fh3">Qui peut les voir</h3><p class="fs">Toi et le créateur du site, qui est prévenu par e-mail de chaque inscription et reçoit ton adresse. Google Firebase les stocke pour nous. Elles ne sont ni vendues, ni publiées, ni utilisées pour de la publicité ou pour prendre une décision sur toi. Personne ne peut lire ton mot de passe, pas même le créateur du site.</p>
   <h3 class="fh3">Où et combien de temps</h3><p class="fs">Chez Google, qui peut les traiter aux États-Unis (Google adhère au cadre de protection des données entre l'Union européenne et les États-Unis). Nous les gardons tant que ton compte existe. Un compte sans connexion pendant 2 ans est supprimé.</p>
   <h3 class="fh3">Tes droits</h3><p class="fs">Tu peux voir, corriger, récupérer ou faire effacer tes données, et t'opposer à leur utilisation. Dans « Mon espace », tu peux supprimer ton compte toi-même, tout de suite. Pour le reste, par exemple effacer le message d'alerte, écris à <a href="mailto:kelvoie75@outlook.fr">kelvoie75@outlook.fr</a> : réponse sous un mois maximum. Tu peux aussi porter plainte auprès de la <a href="https://www.cnil.fr/fr/plaintes" target="_blank" rel="noopener">CNIL</a>.</p>
-  <h3 class="fh3">Mentions légales</h3><p class="fs">Kelvoie est un site personnel, gratuit et non professionnel, édité par Kelvoie (contact : <a href="mailto:kelvoie75@outlook.fr">kelvoie75@outlook.fr</a>). Son créateur a choisi de rester anonyme, comme la loi le permet à un particulier. Hébergeur : GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis, <a href="https://support.github.com" target="_blank" rel="noopener">support.github.com</a>. Les résultats du test sont des idées pour t'aider à réfléchir, pas un avis officiel d'orientation.</p>${from?`<div class="fl2"><button class="btn" id="pback">${I.left} Retour</button></div>`:''}`,d=>{const b=d.querySelector('#pback');if(b)b.onclick=acctOpen})}
+  <h3 class="fh3">Mentions légales</h3><p class="fs">Kelvoie est un site personnel, gratuit et non professionnel, édité par Kelvoie (contact : <a href="mailto:kelvoie75@outlook.fr">kelvoie75@outlook.fr</a>). Son créateur a choisi de rester anonyme, comme la loi le permet à un particulier. Hébergeur : GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis, <a href="https://support.github.com" target="_blank" rel="noopener">support.github.com</a>. Les résultats du test sont des idées pour t'aider à réfléchir, pas un avis officiel d'orientation.</p>${from?`<div class="fl2"><button class="btn" id="pback">${I.left} Retour</button></div>`:''}`,d=>{const b=d.querySelector('#pback');if(b)b.onclick=acctOpen;d.querySelector('#statnon').onchange=e=>BMStat.refuser(e.target.checked)})}
 function acctOpen(){
   if(!ER&&FAV.some(k=>k.startsWith('er:')))loadER().then(()=>{if(ER&&dlg.open&&dlg.dataset.v==='acct')acctOpen()});
   const u=BMAuth.user(),on=BMAuth.enabled();
@@ -528,7 +530,7 @@ function choose(k){
     document.getElementById('next').disabled=!s.length;const n=app.querySelector('.qn');if(n)n.textContent=nSel(s);return;
   }
   lock=true;ans[i]=[k];save();app.querySelectorAll('.opt').forEach(b=>{const s=+b.dataset.k===k;b.classList.toggle('sel',s);b.setAttribute('aria-checked',s)});setTimeout(()=>{lock=false;fwd()},90)}
-function fwd(){if(i<Q.length-1){i++;save();ask();vuA=performance.now()}else result()}
+function fwd(){if(i<Q.length-1){i++;save();ask();vuA=performance.now()}else{BMStat.fin(MODE);result()}}
 function back(){if(i){i--;save();ask()}else intro()}
 addEventListener('keydown',e=>{if(screen!=='ask'||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='INPUT')return;const k='abcdefghijklmnopqrstu'.indexOf(e.key.toLowerCase());if(e.key.length===1&&k>=0&&k<Q[i].o.length){e.preventDefault();choose(k)}else if(e.key==='Backspace'||e.key==='ArrowLeft'){e.preventDefault();back()}else if((e.key==='Enter'||e.key==='ArrowRight')&&(ans[i]||[]).length){e.preventDefault();fwd()}});
 
@@ -575,7 +577,7 @@ const ENDBTN=`<div class="actions"><button class="cta" id="share">${I.share} Par
 function endInit(what){
   document.getElementById('again').onclick=()=>cityStep(MODE);
   document.getElementById('review').onclick=()=>{i=0;ask()};
-  document.getElementById('share').onclick=async()=>{const url=location.origin+location.pathname,text=`J'ai fait le test Kelvoie : ${what}. Gratuit, 10 minutes :`;try{if(navigator.share){await navigator.share({title:'Kelvoie',text,url});return}await navigator.clipboard.writeText(text+' '+url);toast('Lien copié, colle-le à tes amis !')}catch(e){}};
+  document.getElementById('share').onclick=async()=>{const url=location.origin+location.pathname,text=`J'ai fait le test Kelvoie : ${what}. Gratuit, 10 minutes :`;try{if(navigator.share){await navigator.share({title:'Kelvoie',text,url});BMStat.partage();return}await navigator.clipboard.writeText(text+' '+url);BMStat.partage();toast('Lien copié, colle-le à tes amis !')}catch(e){}};
 }
 /* toute la carte métier est cliquable */
 function cardsInit(box,open){box.querySelectorAll('.job').forEach(c=>c.onclick=()=>open(+c.dataset.j))}
@@ -807,7 +809,7 @@ const preview=/(^|[?#&])apercu\b/.test(location.search.slice(1)+'&'+location.has
 fetch('config.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).catch(()=>({})).then(c=>{
   if(c.maintenance&&!preview)return maintenance(c.message);
   if(c.maintenance){const d=document.createElement('div');d.className='banner';d.textContent='Mode maintenance actif : seul cet aperçu voit le site.';document.body.append(d)}
-  load();intro();
+  load();intro();BMStat.visite();
   // lien direct vers l'inscription : https://kelvoie.github.io/#inscription
   const signup=()=>{if(location.hash==='#inscription'&&BMAuth.enabled()){BMAuth.warm();acctMode='up';acctOpen()}};
   signup();addEventListener('hashchange',signup);
