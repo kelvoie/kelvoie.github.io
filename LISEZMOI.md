@@ -38,7 +38,7 @@ Tu peux aussi changer le texte affiché aux visiteurs dans `"message"`.
 | `compte.js`, `firebase-config.js` | Comptes et favoris synchronisés (Firebase, gratuit). Désactivés tant que `firebase-config.js` contient `null` |
 | `mesure.js` | Compteurs anonymes par jour (visites, tests commencés et terminés, partages, résultats gardés) pour le tableau « Pilotage ». Aucun identifiant envoyé, refus possible dans « Confidentialité » |
 | `outils/firestore.rules` | Règles de sécurité à coller dans Firebase : chacun ne voit que ses propres favoris ; les compteurs `stats` acceptent seulement « +1 » et personne ne peut les lire |
-| `outils/pilotage.gs` | Script privé (script.google.com) qui envoie chaque matin au propriétaire le récapitulatif des compteurs |
+| `outils/pilotage.gs` | Script privé (script.google.com) qui envoie chaque soir (21 h) au propriétaire le relevé des compteurs ; la page Pilotage le lit dans Gmail à l'ouverture |
 | `parcoursup.json` | Toute l'offre Parcoursup 2026 (25 793 formations, prépas incluses), générée par `outils/build_parcoursup.js` |
 | `formations.json`, `communes.txt` | CAP, bac pro, masters et communes (ne pas modifier à la main) |
 | `googlee3aff7b70b5c1571.html` | Vérification Google Search Console : **ne jamais supprimer** |
