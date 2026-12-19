@@ -1,3 +1,22 @@
+# Robots qui collectent des contenus pour entrainer des IA : acces refuse.
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: anthropic-ai
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: CCBot
+User-agent: Bytespider
+User-agent: Meta-ExternalAgent
+User-agent: cohere-ai
+User-agent: cohere-training-data-crawler
+User-agent: Diffbot
+User-agent: omgili
+User-agent: Timpibot
+User-agent: img2dataset
+Disallow: /
+
+# Moteurs de recherche et autres robots : acces autorise.
 User-agent: *
 Allow: /
+
 Sitemap: https://kelvoie.github.io/sitemap.xml
